@@ -104,12 +104,15 @@
 
   function getAllItems() {
     const out = [];
+    const seen = new Set();
     for (const b of RAW.items) {
-      if (state.removed[b.id]) continue;
+      if (state.removed[b.id] || seen.has(b.id)) continue;
+      seen.add(b.id);
       out.push(state.overrides[b.id] ? { ...b, ...state.overrides[b.id] } : b);
     }
     for (const c of state.custom) {
-      if (state.removed[c.id]) continue;
+      if (state.removed[c.id] || seen.has(c.id)) continue;
+      seen.add(c.id);
       out.push(state.overrides[c.id] ? { ...c, ...state.overrides[c.id] } : c);
     }
     return out;

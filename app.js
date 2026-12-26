@@ -171,13 +171,16 @@
   function getAllItems() {
     if (cachedAllItems) return cachedAllItems;
     const merged = [];
+    const seen = new Set();
     for (const base of RAW.items) {
-      if (state.removed[base.id]) continue;
+      if (state.removed[base.id] || seen.has(base.id)) continue;
+      seen.add(base.id);
       const ov = state.overrides[base.id];
       merged.push(ov ? { ...base, ...ov } : base);
     }
     for (const c of state.custom) {
-      if (state.removed[c.id]) continue;
+      if (state.removed[c.id] || seen.has(c.id)) continue;
+      seen.add(c.id);
       const ov = state.overrides[c.id];
       merged.push(ov ? { ...c, ...ov } : c);
     }

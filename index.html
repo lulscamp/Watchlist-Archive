@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Watchlist // Media Archive</title>
+  <meta name="theme-color" content="#08080a">
+  <link rel="manifest" href="manifest.json">
+  <link rel="preconnect" href="https://images.metahub.space" crossorigin>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d0d10' stroke='%23ffffff' stroke-opacity='0.25'/%3E%3Cpath d='M11 8h10a1 1 0 0 1 1 1v15l-6-4-6 4V9a1 1 0 0 1 1-1z' fill='%23ffffff'/%3E%3C/svg%3E">
+  <link id="archive-css" rel="stylesheet" href="styles.css">
+  <link id="telemetry-css" rel="stylesheet" href="stats.css" disabled>
+</head>
+<body>
+
+  <!-- Hyprland-style Tiled Glass Window -->
+  <div class="hypr-window" id="hypr-window">
+
+    <!-- Sticky Window Header / Titlebar -->
+    <header class="window-titlebar">
+      <div class="window-title">WATCHLIST // MEDIA ARCHIVE //</div>
+      <div class="titlebar-actions">
+        <button class="tb-btn tb-btn-edit" id="btn-edit-mode" aria-pressed="false" title="Toggle mass Edit Mode">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <span id="edit-mode-label">EDIT MODE</span>
+        </button>
+        <div class="tb-sep"></div>
+        <button class="tb-btn" id="btn-sync" title="Cloud Sync via private GitHub Gist"><span class="sync-dot sync-off" id="sync-status-dot"></span>SYNC</button>
+        <button class="tb-btn" id="btn-export" title="Export backup JSON">EXPORT<span class="export-warn-dot" id="export-warn-dot" hidden></span></button>
+        <button class="tb-btn" id="btn-import" title="Import backup JSON">IMPORT</button>
+        <input type="file" id="import-file" accept=".json" hidden>
+        <button class="tb-btn tb-btn-accent" id="btn-add">+ ADD ENTRY</button>
+        <div class="window-status" id="window-status">[ 0 ]</div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="window-content">
+
+      <!-- Compact Hero + Redesigned Collection Progress HUD -->
+      <section class="hero-bar">
+        <h1 class="doc-title">Watchlist Archive</h1>
+
+        <div class="progress-hud" id="progress-hud" role="link" tabindex="0" aria-label="Open Collection Progress &amp; Stats" title="Click for full Collection Progress &amp; Stats">
+          <!-- SVG Progress Ring -->
+          <div class="hud-ring-wrap" title="Overall completion">
+            <svg class="hud-ring" viewBox="0 0 56 56">
+              <circle class="hud-ring-track" cx="28" cy="28" r="23"/>
+              <circle class="hud-ring-fill" id="hud-ring-fill" cx="28" cy="28" r="23"/>
+            </svg>
+            <span class="hud-ring-pct" id="progress-pct">0%</span>
+          </div>
+
+          <!-- Stats + Segmented Breakdown Bar -->
+          <div class="hud-body">
+            <div class="hud-top">
+              <div class="hud-label">COLLECTION PROGRESS</div>
+              <div class="hud-nums">
+                <span class="hud-n-watched"><strong id="stat-watched">0</strong> watched</span>
+                <span class="hud-dot">·</span>
+                <span><strong id="stat-pending">0</strong> left</span>
+                <span class="hud-dot">·</span>
+                <span class="hud-n-total"><strong id="stat-total">0</strong> total</span>
+              </div>
+            </div>
+
+            <div class="seg-track" id="seg-track" title="Watched progress broken down by category">
+              <div class="seg seg-movie" id="seg-movie" style="width:0%"></div>
+              <div class="seg seg-tv" id="seg-tv" style="width:0%"></div>
+              <div class="seg seg-anime" id="seg-anime" style="width:0%"></div>
+              <div class="seg seg-game" id="seg-game" style="width:0%"></div>
+            </div>
+
+            <div class="hud-legend" id="hud-legend">
+              <span class="leg-item"><i class="leg-dot leg-movie"></i>MOVIES <b id="leg-movie">0/0</b></span>
+              <span class="leg-item"><i class="leg-dot leg-tv"></i>TV <b id="leg-tv">0/0</b></span>
+              <span class="leg-item"><i class="leg-dot leg-anime"></i>ANIME <b id="leg-anime">0/0</b></span>
+              <span class="leg-item"><i class="leg-dot leg-game"></i>GAMES <b id="leg-game">0/0</b></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Top-Level Category Tabs -->
+      <nav class="category-tabs" id="category-tabs" aria-label="Media categories">
+        <button class="cat-tab active" data-cat="all">ALL <span class="tab-count" id="cnt-all">0</span></button>
+        <button class="cat-tab" data-cat="movie">MOVIES <span class="tab-count" id="cnt-movie">0</span></button>
+        <button class="cat-tab" data-cat="tv">TV SHOWS <span class="tab-count" id="cnt-tv">0</span></button>
+        <button class="cat-tab" data-cat="anime">ANIME <span class="tab-count" id="cnt-anime">0</span></button>
+        <button class="cat-tab" data-cat="game">VIDEO GAMES <span class="tab-count" id="cnt-game">0</span></button>
+        <button class="cat-tab cat-tab-watched" data-cat="watched">
+          <span class="watched-dot"></span> WATCHED <span class="tab-count" id="cnt-watched">0</span>
+        </button>
+      </nav>
+
+      <!-- Unified Slim Toolbar: Search, Genre/Mood Popover Picker, Filters, Sort, Views -->
+      <section class="toolbar" id="toolbar">
+        <div class="search-wrap">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input type="search" id="search-input" class="search-input" placeholder="Search title, director, cast, mood... (press /)">
+          <button class="search-clear" id="search-clear" title="Clear search" hidden>&times;</button>
+        </div>
+
+        <div class="toolbar-controls">
+          <!-- Bespoke Multi-Select Genre / Mood Popover Picker -->
+          <div class="picker-anchor" id="mood-picker-anchor">
+            <button type="button" class="picker-trigger" id="mood-trigger" aria-expanded="false" aria-controls="mood-popover">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+              <span id="mood-trigger-label">GENRE / MOOD: ALL</span>
+              <svg class="picker-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+
+            <div class="mood-popover" id="mood-popover" role="dialog" aria-label="Filter by genre or mood" hidden>
+              <div class="mp-header">
+                <input type="search" id="mp-search" class="mp-search" placeholder="Filter genres / moods...">
+                <button type="button" class="mp-clear-btn" id="mp-clear">CLEAR</button>
+              </div>
+              <div class="mp-body" id="mp-body"></div>
+              <div class="mp-footer">
+                <span class="mp-status" id="mp-status">Click any moods to filter (multi-select)</span>
+                <button type="button" class="tb-btn tb-btn-accent" id="mp-done">DONE</button>
+              </div>
+            </div>
+          </div>
+
+          <select id="filter-status" class="ctrl-select" title="Filter watch status">
+            <option value="all">STATUS: ALL</option>
+            <option value="unwatched">UNWATCHED</option>
+            <option value="watching">WATCHING / PLAYING</option>
+            <option value="watched">WATCHED / PLAYED</option>
+            <option value="up_next">UP NEXT (SAGAS)</option>
+          </select>
+
+          <select id="sort-by" class="ctrl-select" title="Sort entries">
+            <option value="rating_primary">SORT: RATING</option>
+            <option value="rating_secondary">SORT: 2ND SCORE</option>
+            <option value="franchise">SORT: FRANCHISE</option>
+            <option value="title_asc">SORT: A–Z</option>
+            <option value="title_desc">SORT: Z–A</option>
+            <option value="year_desc">SORT: NEWEST</option>
+            <option value="year_asc">SORT: OLDEST</option>
+            <option value="added">SORT: ADDED</option>
+          </select>
+
+          <div class="view-switcher" role="group" aria-label="View mode">
+            <button class="view-btn active" data-view="grid" title="Poster Grid View">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+            </button>
+            <button class="view-btn" data-view="cards" title="Hyprland Ambient Cards (musicweb style)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/></svg>
+            </button>
+            <button class="view-btn" data-view="editorial" title="Detailed Cards with Spoiler-Free Summary">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/><path d="M13 8h5M13 12h5M13 16h3"/></svg>
+            </button>
+            <button class="view-btn" data-view="list" title="Compact List / Table View">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Active Filter Chips (only visible when moods/genres are selected) -->
+      <div class="active-chips" id="active-chips" hidden></div>
+
+      <!-- Edit Mode Banner (visible only in Edit Mode) -->
+      <div class="edit-mode-banner" id="edit-mode-banner" hidden>
+        <div class="edit-banner-left">
+          <span class="edit-pulse"></span>
+          <strong>MASS EDIT MODE</strong>
+          <span class="edit-hint">Click to toggle · Shift+click range · Batch update below.</span>
+        </div>
+        <div class="edit-banner-right">
+          <button class="banner-btn" id="banner-select-all">SELECT ALL VISIBLE</button>
+          <button class="banner-btn" id="banner-clear">CLEAR</button>
+          <button class="banner-btn banner-btn-exit" id="banner-exit">DONE &amp; EXIT</button>
+        </div>
+      </div>
+
+      <!-- Watched Dashboard (shown only on WATCHED tab) -->
+      <section class="watched-dashboard" id="watched-dashboard" hidden></section>
+
+      <!-- Section Divider Label -->
+      <div class="section-label" id="section-label">ALL ENTRIES — 0 SHOWN</div>
+
+      <!-- Dynamic Media Container -->
+      <div id="media-container" class="media-grid"></div>
+      <div id="load-more-sentinel" class="load-more-sentinel" hidden></div>
+
+      <!-- Empty State -->
+      <div class="empty-state" id="empty-state" hidden>
+        <div class="empty-title">NO ENTRIES MATCH</div>
+        <p class="empty-sub" id="empty-sub">Try clearing your filters or searching for something else.</p>
+        <button class="tb-btn tb-btn-accent" id="btn-reset-filters">RESET FILTERS</button>
+      </div>
+
+      <!-- Collapsible Extra Notes & Broad Watchlist Mentions -->
+      <details class="extra-notes-drawer" id="extra-notes-drawer">
+        <summary class="drawer-summary">
+          <span>BROAD LISTS, DIRECTORS &amp; ARCHIVE NOTES</span>
+          <span class="drawer-hint">[ TOGGLE ]</span>
+        </summary>
+        <div class="drawer-body" id="extra-notes-body"></div>
+      </details>
+
+      <!-- Footer -->
+      <footer class="doc-footer">
+        <div>WATCHLIST ARCHIVE // HYPRLAND NOIR</div>
+        <div>Shahrul Hasan // lulscamp</div>
+        <div id="footer-status">[ LOCAL STORAGE SYNCED ]</div>
+      </footer>
+
+    </main>
+  </div>
+
+  <!-- Waybar-Style Floating Edit Mode Action Dock -->
+  <div class="waybar-dock edit-dock" id="edit-dock" aria-hidden="true">
+    <div class="edit-dock-inner">
+      <div class="edit-dock-count">
+        <span class="dock-dot"></span>
+        <span id="dock-selected-count">0 SELECTED</span>
+      </div>
+      <div class="edit-dock-actions">
+        <button class="dock-btn" id="dock-select-all">ALL</button>
+        <button class="dock-btn" id="dock-clear">CLEAR</button>
+        <div class="dock-sep"></div>
+        <button class="dock-btn dock-btn-watched" id="dock-mark-watched">✓ MARK WATCHED</button>
+        <button class="dock-btn" id="dock-mark-unwatched">○ UNWATCHED</button>
+        <select class="dock-select" id="dock-move-subcat" title="Move selected items to sub-category">
+          <option value="">MOVE MOOD...</option>
+        </select>
+        <button class="dock-btn dock-btn-danger" id="dock-remove">REMOVE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Detail Modal (Rich Entry Inspection) -->
+  <div class="modal-backdrop" id="detail-modal" hidden>
+    <div class="modal-card detail-card" role="dialog" aria-modal="true" aria-labelledby="dm-title">
+      <div class="detail-ambient" id="dm-ambient"></div>
+      <button class="modal-close" id="dm-close" aria-label="Close modal">&times;</button>
+      <div class="detail-inner" id="dm-body"></div>
+    </div>
+  </div>
+
+  <!-- Add / Edit Entry Modal -->
+  <div class="modal-backdrop" id="form-modal" hidden>
+    <div class="modal-card form-card" role="dialog" aria-modal="true" aria-labelledby="fm-heading">
+      <button class="modal-close" id="fm-close" aria-label="Close modal">&times;</button>
+      <div class="form-inner">
+        <div class="section-label" style="margin-top:0" id="fm-heading">ADD ENTRY // NEW RECORD</div>
+
+        <div class="autofetch-bar">
+          <select id="fm-category" class="ctrl-select">
+            <option value="movie">MOVIE</option>
+            <option value="tv">TV SHOW</option>
+            <option value="anime">ANIME</option>
+            <option value="game">VIDEO GAME</option>
+          </select>
+          <input type="text" id="fm-title" class="form-input" placeholder="Title or IMDb URL / ID (e.g. tt34207924)" required>
+          <button type="button" class="tb-btn tb-btn-accent" id="fm-lookup">AUTO-FETCH</button>
+        </div>
+        <div class="lookup-status" id="fm-lookup-status"></div>
+        <div class="lookup-results" id="fm-lookup-results" hidden></div>
+
+        <form id="entry-form" class="entry-form">
+          <input type="hidden" id="fm-id">
+          <input type="hidden" id="fm-imdb-id">
+          <input type="hidden" id="fm-background">
+          <input type="hidden" id="fm-country">
+          <div class="form-grid-2">
+            <label class="form-field">
+              <span>YEAR</span>
+              <input type="text" id="fm-year" class="form-input" placeholder="2024">
+            </label>
+            <label class="form-field">
+              <span>SUB-CATEGORY / MOOD</span>
+              <select id="fm-subcat" class="form-input"></select>
+            </label>
+          </div>
+          <div class="form-grid-3">
+            <label class="form-field">
+              <span id="fm-r1-label">IMDB /10</span>
+              <input type="number" step="0.1" min="0" max="100" id="fm-r1" class="form-input" placeholder="8.2">
+            </label>
+            <label class="form-field">
+              <span id="fm-r2-label">LETTERBOXD /5</span>
+              <input type="number" step="0.01" min="0" max="100" id="fm-r2" class="form-input" placeholder="4.1">
+            </label>
+            <label class="form-field">
+              <span>RUNTIME / EPS</span>
+              <input type="text" id="fm-runtime" class="form-input" placeholder="124 min">
+            </label>
+          </div>
+          <div class="form-grid-2">
+            <label class="form-field">
+              <span>DIRECTOR / CREATOR / STUDIO</span>
+              <input type="text" id="fm-creator" class="form-input" placeholder="Denis Villeneuve">
+            </label>
+            <label class="form-field">
+              <span>GENRES / TAGS (COMMA SEPARATED)</span>
+              <input type="text" id="fm-genres" class="form-input" placeholder="Sci-Fi, Noir, Thriller">
+            </label>
+          </div>
+          <label class="form-field">
+            <span>POSTER URL</span>
+            <input type="url" id="fm-poster" class="form-input" placeholder="https://...">
+          </label>
+          <label class="form-field">
+            <span>SPOILER-FREE SUMMARY</span>
+            <textarea id="fm-summary" class="form-input form-textarea" rows="3" placeholder="A concise, spoiler-free overview..."></textarea>
+          </label>
+          <label class="form-field">
+            <span>CAST / EXTRA DETAILS (OPTIONAL)</span>
+            <input type="text" id="fm-cast" class="form-input" placeholder="Actor A, Actor B, Actor C">
+          </label>
+          <label class="form-checkbox">
+            <input type="checkbox" id="fm-watched">
+            <span>MARK AS ALREADY WATCHED / PLAYED</span>
+          </label>
+          <div class="form-actions">
+            <button type="button" class="tb-btn" id="fm-cancel">CANCEL</button>
+            <button type="submit" class="tb-btn tb-btn-accent" id="fm-submit">SAVE ENTRY</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- GitHub Gist Cloud Sync Modal -->
+  <div class="modal-backdrop" id="sync-modal" hidden>
+    <div class="modal-card sync-card" role="dialog" aria-modal="true" aria-labelledby="sync-heading">
+      <button type="button" class="modal-close" id="sync-close" aria-label="Close modal">&times;</button>
+      <div class="form-inner">
+        <div class="section-label" style="margin-top:0" id="sync-heading">CLOUD SYNC // PRIVATE GITHUB GIST</div>
+        <p class="sync-help">
+          Stores your watched/played progress, timestamps, episodes, notes &amp; playlists in one <strong>private</strong> GitHub Gist (<code>watchlist-state.json</code>). Your token stays only on this device.
+          <a href="https://github.com/settings/tokens/new?description=Watchlist+Archive+Sync&amp;scopes=gist" target="_blank" rel="noopener noreferrer" class="sync-link">Create token (gist scope) ↗</a>
+        </p>
+
+        <div class="entry-form" style="margin-top:0.85rem">
+          <label class="form-field">
+            <span>GITHUB PERSONAL ACCESS TOKEN (LOCAL ONLY)</span>
+            <div style="display:flex;gap:0.45rem">
+              <input type="password" id="sync-token" class="form-input" placeholder="ghp_... or github_pat_..." autocomplete="off">
+              <button type="button" class="tb-btn" id="sync-toggle-vis">SHOW</button>
+            </div>
+          </label>
+
+          <label class="form-field">
+            <span>GIST ID (LEAVE BLANK TO AUTO-CREATE A NEW PRIVATE GIST)</span>
+            <div style="display:flex;gap:0.45rem">
+              <input type="text" id="sync-gist-id" class="form-input" placeholder="Paste existing Gist ID to sync with another device">
+              <button type="button" class="tb-btn" id="sync-copy-id" hidden>COPY</button>
+            </div>
+          </label>
+
+          <label class="form-checkbox">
+            <input type="checkbox" id="sync-auto" checked>
+            <span>AUTO-SYNC CHANGES TO GITHUB GIST (DEBOUNCED)</span>
+          </label>
+
+          <div class="sync-status-row">
+            <span id="sync-status-msg" class="lookup-status" style="margin:0"></span>
+            <span id="sync-last-time" class="sync-last">Not connected yet</span>
+          </div>
+
+          <div class="form-actions" style="justify-content:space-between;flex-wrap:wrap;gap:0.5rem">
+            <div id="sync-connected-actions" style="display:flex;gap:0.45rem;flex-wrap:wrap" hidden>
+              <button type="button" class="tb-btn" id="sync-btn-pull">↓ PULL</button>
+              <button type="button" class="tb-btn" id="sync-btn-push">↑ PUSH</button>
+              <button type="button" class="tb-btn tb-btn-danger" id="sync-btn-disconnect">DISCONNECT</button>
+            </div>
+            <button type="button" class="tb-btn tb-btn-accent" id="sync-btn-connect" style="margin-left:auto">CONNECT &amp; SYNC</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification with Undo -->
+  <div class="toast" id="toast" hidden>
+    <span id="toast-msg"></span>
+    <button class="toast-undo" id="toast-undo" hidden>UNDO</button>
+  </div>
+
+  <!-- Embedded Telemetry View (same origin/localStorage as Archive!) -->
+  <div id="telemetry-root" hidden>
+<div class="hypr-window">
+    <!-- Sticky Titlebar -->
+    <header class="window-titlebar">
+      <div class="tb-left">
+        <a href="#archive" class="tb-btn tb-back" id="btn-back" title="Back to Watchlist Archive">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+          <span>ARCHIVE</span>
+        </a>
+        <div class="window-title">WATCHLIST // COLLECTION TELEMETRY //</div>
+      </div>
+
+      <div class="tb-right">
+        <div class="scope-switch" role="group" aria-label="Chart scope">
+          <button type="button" class="scope-btn active" data-scope="all">FULL</button>
+          <button type="button" class="scope-btn" data-scope="watched">WATCHED</button>
+          <button type="button" class="scope-btn" data-scope="remaining">LEFT</button>
+        </div>
+        <button type="button" class="tb-btn tb-btn-accent" id="btn-share-card" title="Generate a downloadable PNG stats poster">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>POSTER PNG</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="window-content">
+      <!-- Ambient Backdrop Glow -->
+      <div class="page-glow"></div>
+
+      <!-- Hero Command Deck -->
+      <section class="hero-deck">
+        <!-- Concentric Multi-Ring Radial Gauge -->
+        <div class="panel gauge-panel">
+          <div class="panel-tag">CONCENTRIC COMPLETION</div>
+          <div class="concentric-wrap" id="concentric-wrap">
+            <svg id="concentric-svg" class="concentric-svg" viewBox="0 0 260 260" aria-label="Completion radial rings"></svg>
+            <div class="concentric-center">
+              <div class="cc-pct" id="cc-pct">0%</div>
+              <div class="cc-sub" id="cc-sub">0 / 0</div>
+              <div class="cc-lbl">ARCHIVED</div>
+            </div>
+          </div>
+          <div class="gauge-legend" id="gauge-legend"></div>
+        </div>
+
+        <!-- Rank + KPI Matrix -->
+        <div class="panel rank-panel">
+          <div class="rank-head">
+            <div>
+              <div class="panel-tag">CINEPHILE PROFILE</div>
+              <h1 class="rank-title" id="rank-title">Reel Scout</h1>
+              <p class="rank-desc" id="rank-desc">Building momentum across the archive.</p>
+            </div>
+            <div class="rank-badge-emblem" id="rank-emblem">LVL 01</div>
+          </div>
+
+          <div class="xp-wrap">
+            <div class="xp-meta">
+              <span id="xp-label">XP TO NEXT RANK</span>
+              <span id="xp-val">0 / 0</span>
+            </div>
+            <div class="xp-track"><div class="xp-fill" id="xp-fill"></div></div>
+          </div>
+
+          <div class="kpi-grid" id="kpi-grid"></div>
+        </div>
+
+        <!-- Interactive Backlog Pace Calculator -->
+        <div class="panel pace-panel">
+          <div class="panel-tag">BACKLOG ETA SIMULATOR</div>
+          <div class="pace-hero">
+            <div class="pace-date" id="pace-date">—</div>
+            <div class="pace-sub" id="pace-sub">Adjust pace to project completion</div>
+          </div>
+          <div class="pace-slider-wrap">
+            <div class="pace-slider-meta">
+              <span>WATCH PACE</span>
+              <strong id="pace-readout">4 titles / week</strong>
+            </div>
+            <input type="range" id="pace-slider" class="pace-slider" min="1" max="21" step="1" value="4">
+            <div class="pace-ticks">
+              <span>1/wk</span>
+              <span>7/wk (1/day)</span>
+              <span>21/wk</span>
+            </div>
+          </div>
+          <div class="pace-breakdown" id="pace-breakdown"></div>
+        </div>
+      </section>
+
+      <!-- Quick Jump Sub-Nav -->
+      <nav class="jump-nav" aria-label="Telemetry sections">
+        <a href="#sec-timeline">ERAS</a>
+        <a href="#sec-taste">RATINGS &amp; RADAR</a>
+        <a href="#sec-pulse">YEAR PULSE</a>
+        <a href="#sec-records">EXTREMES</a>
+        <a href="#sec-people">DIRECTORS &amp; CAST</a>
+        <a href="#sec-world">WORLD &amp; SCATTER</a>
+        <a href="#sec-sagas">SAGAS</a>
+        <a href="#sec-trophies">TROPHIES</a>
+        <a href="#sec-activity">LOG</a>
+        <a href="#sec-roulette">ROULETTE</a>
+        <a href="#sec-bracket">BRACKET</a>
+      </nav>
+
+      <!-- Row 1: Decade Timeline + Category Breakdown -->
+      <section class="grid-2-wide" id="sec-timeline">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="panel-tag">DECADE DISTRIBUTION</div>
+              <h2 class="panel-title">Cinema Across the Decades</h2>
+            </div>
+            <div class="head-meta" id="decade-meta"></div>
+          </div>
+          <div class="chart-box" id="decade-chart"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="panel-tag">MEDIUM MIX</div>
+              <h2 class="panel-title">Category Share &amp; Progress</h2>
+            </div>
+          </div>
+          <div class="cat-split">
+            <div id="cat-donut-wrap" class="donut-wrap"></div>
+            <div id="cat-bars" class="cat-bars"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Row 2: IMDb Curve + Mood Radar -->
+      <section class="grid-2-eq" id="sec-taste">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="panel-tag">QUALITY BELL CURVE</div>
+              <h2 class="panel-title">IMDb Rating Distribution</h2>
+            </div>
+            <div class="head-legend">
+              <span><i class="dot-legend" style="background:rgba(255,255,255,0.22)"></i>ARCHIVE</span>
+              <span><i class="dot-legend" style="background:#f5c518"></i>WATCHED</span>
+            </div>
+          </div>
+          <div class="chart-box" id="rating-chart"></div>
+          <div class="insight-strip" id="rating-insight"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="panel-tag">TASTE CONSTELLATION</div>
+              <h2 class="panel-title">Mood &amp; Genre Radar</h2>
+            </div>
+            <div class="head-legend">
+              <span><i class="dot-legend" style="background:rgba(167,139,250,0.6)"></i>ARCHIVE</span>
+              <span><i class="dot-legend" style="background:#4ade80"></i>WATCHED</span>
+            </div>
+          </div>
+          <div class="radar-wrap" id="mood-radar"></div>
+        </div>
+      </section>
+
+      <!-- Row 3: Year-by-Year Pulse -->
+      <section class="panel full-panel" id="sec-pulse">
+        <div class="panel-head">
+          <div>
+            <div class="panel-tag">RELEASE PULSE (1990 – 2026)</div>
+            <h2 class="panel-title">Year-by-Year Archive Density</h2>
+          </div>
+          <div class="head-meta" id="pulse-meta"></div>
+        </div>
+        <div class="chart-box" id="year-pulse-chart"></div>
+      </section>
+
+      <!-- Row 4: Mood Mastery + Runtime Buckets -->
+      <section class="grid-2-wide">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="panel-tag">SUB-CATEGORY COMPLETION</div>
+              <h2 class="panel-title">Mood Mastery Matrix</h2>
+            </div>
+            <div class="head-meta" id="mood-meta"></div>
+          </div>
+          <div class="mood-matrix" id="mood-matrix"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="panel-tag">LENGTH BREAKDOWN</div>
+              <h2 class="panel-title">Movie Runtime Buckets</h2>
+            </div>
+          </div>
+          <div id="runtime-buckets" class="runtime-buckets"></div>
+          <div class="insight-strip" id="runtime-insight"></div>
+        </div>
+      </section>
+
+      <!-- Row 5: Taste Extremes & Trivia Records -->
+      <section class="panel full-panel" id="sec-records">
+        <div class="panel-head">
+          <div>
+            <div class="panel-tag">ARCHIVE SUPERLATIVES</div>
+            <h2 class="panel-title">Extremes &amp; Curated Records</h2>
+          </div>
+        </div>
+        <div class="records-grid" id="records-grid"></div>
+      </section>
+
+      <!-- Row 6: Directors & Actors Leaderboards -->
+      <section class="grid-2-eq" id="sec-people">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="panel-tag">AUTEUR INDEX</div>
+              <h2 class="panel-title">Most Featured Directors</h2>
+            </div>
+            <div class="head-meta">CLICK TO INSPECT</div>
+          </div>
+          <div class="leaderboard" id="director-board"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="panel-tag">ENSEMBLE INDEX</div>
+              <h2 class="panel-title">Most Featured Actors</h2>
+            </div>
+            <div class="head-meta">CLICK TO INSPECT</div>
+          </div>
+          <div class="leaderboard" id="actor-board"></div>
+        </div>
+      </section>
+
+      <!-- Row 7: World Cinema + IMDb vs Letterboxd Scatter -->
+      <section class="grid-2-eq" id="sec-world">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="panel-tag">GLOBAL FOOTPRINT</div>
+              <h2 class="panel-title">World Cinema Atlas</h2>
+            </div>
+            <div class="head-meta" id="country-meta"></div>
+          </div>
+          <div class="country-grid" id="country-grid"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="panel-tag">CRITICS VS CINEPHILES</div>
+              <h2 class="panel-title">IMDb vs Letterboxd Scatter</h2>
+            </div>
+            <div class="head-meta" id="scatter-meta"></div>
+          </div>
+          <div class="chart-box" id="scatter-chart"></div>
+          <div class="insight-strip" id="scatter-insight"></div>
+        </div>
+      </section>
+
+      <!-- Row 8: Franchise Saga Tracker -->
+      <section class="panel full-panel" id="sec-sagas">
+        <div class="panel-head">
+          <div>
+            <div class="panel-tag">MULTI-PART UNIVERSES</div>
+            <h2 class="panel-title">Franchise &amp; Saga Progress</h2>
+          </div>
+          <div class="saga-filters" id="saga-filters">
+            <button type="button" class="mini-pill active" data-saga="all">ALL</button>
+            <button type="button" class="mini-pill" data-saga="done">COMPLETE</button>
+            <button type="button" class="mini-pill" data-saga="wip">IN PROGRESS</button>
+            <button type="button" class="mini-pill" data-saga="todo">UNTOUCHED</button>
+          </div>
+        </div>
+        <div class="saga-grid" id="saga-grid"></div>
+      </section>
+
+      <!-- Row 9: Achievement Trophies -->
+      <section class="panel full-panel" id="sec-trophies">
+        <div class="panel-head">
+          <div>
+            <div class="panel-tag">UNLOCKABLE MILESTONES</div>
+            <h2 class="panel-title">Archive Trophies</h2>
+          </div>
+          <div class="head-meta" id="trophy-meta"></div>
+        </div>
+        <div class="trophy-grid" id="trophy-grid"></div>
+      </section>
+
+      <!-- Row 10: Watch Activity Log (recorded from now on) -->
+      <section class="panel full-panel" id="sec-activity">
+        <div class="panel-head">
+          <div>
+            <div class="panel-tag">LIVE TIMELINE (NEWLY LOGGED)</div>
+            <h2 class="panel-title">Watch Log &amp; Streak</h2>
+          </div>
+          <div class="head-meta" id="activity-meta"></div>
+        </div>
+        <div id="activity-body" class="activity-body"></div>
+      </section>
+
+      <!-- Row 11: Tonight's Pick Roulette -->
+      <section class="panel full-panel roulette-panel" id="sec-roulette">
+        <div class="panel-head">
+          <div>
+            <div class="panel-tag">CAN'T DECIDE?</div>
+            <h2 class="panel-title">Tonight's Pick Roulette</h2>
+          </div>
+          <div class="roulette-chips" id="roulette-chips">
+            <button type="button" class="mini-pill active" data-rf="any">SURPRISE ME</button>
+            <button type="button" class="mini-pill" data-rf="gem">GEM 8.0+</button>
+            <button type="button" class="mini-pill" data-rf="short">SHORT &lt;100M</button>
+            <button type="button" class="mini-pill" data-rf="horror">HORROR NIGHT</button>
+            <button type="button" class="mini-pill" data-rf="scifi">SCI-FI TRIP</button>
+            <button type="button" class="mini-pill" data-rf="mads">MADS</button>
+            <button type="button" class="mini-pill" data-rf="sophie">SOPHIE T.</button>
+          </div>
+        </div>
+        <div class="roulette-stage" id="roulette-stage"></div>
+      </section>
+
+      <!-- Row 12: Movie Night 1v1 Bracket Picker -->
+      <section class="panel full-panel" id="sec-bracket">
+        <div class="panel-head">
+          <div>
+            <div class="panel-tag">8-TITLE SHOWDOWN</div>
+            <h2 class="panel-title">Movie Night Bracket</h2>
+          </div>
+          <div class="roulette-chips" id="bracket-chips">
+            <button type="button" class="mini-pill active" data-bf="any">ANY</button>
+            <button type="button" class="mini-pill" data-bf="gem">GEM 8.0+</button>
+            <button type="button" class="mini-pill" data-bf="short">SHORT &lt;105M</button>
+            <button type="button" class="mini-pill" data-bf="horror">HORROR</button>
+            <button type="button" class="mini-pill" data-bf="scifi">SCI-FI</button>
+            <button type="button" class="mini-pill" data-bf="up_next">UP NEXT</button>
+            <button type="button" class="mini-pill mini-pill-accent" id="bracket-new">↻ NEW BRACKET</button>
+          </div>
+        </div>
+        <div id="bracket-stage" class="bracket-stage"></div>
+      </section>
+
+      <footer class="doc-footer">
+        <div>WATCHLIST TELEMETRY // HYPRLAND NOIR</div>
+        <div>*WATCH TIME ESTIMATES TV (~10 EPS), ANIME (24M/EP), GAMES (~15H)</div>
+        <a href="#archive" class="footer-link" id="telemetry-footer-back">← RETURN TO ARCHIVE</a>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Floating Tooltip -->
+  <div class="chart-tooltip" id="chart-tooltip" hidden></div>
+
+  <!-- Spotlight Drawer Modal (for Directors, Actors, Franchises) -->
+  <div class="modal-backdrop" id="spotlight-modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true">
+      <button type="button" class="modal-close" id="sp-close" aria-label="Close">&times;</button>
+      <div class="modal-inner" id="sp-body"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="stats-toast" hidden></div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="sync.js"></script>
+  <script src="stats.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

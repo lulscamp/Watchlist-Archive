@@ -1,0 +1,18 @@
+{
+  "name": "Watchlist Archive",
+  "short_name": "Watchlist",
+  "description": "Personal media archive & telemetry for movies, TV shows, anime, and video games.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#08080a",
+  "theme_color": "#08080a",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='38' fill='%230d0d10'/%3E%3Crect x='6' y='6' width='180' height='180' rx='34' fill='none' stroke='%23ffffff' stroke-opacity='0.18' stroke-width='4'/%3E%3Cpath d='M62 48h68a6 6 0 0 1 6 6v90l-40-26-40 26V54a6 6 0 0 1 6-6z' fill='%234ade80'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

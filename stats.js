@@ -7,7 +7,7 @@
 
 (() => {
   const STORAGE_KEY = 'watchlist_archive_state_v1';
-  const SEED_VERSION = 'seed_v6_2026_12_26';
+  const SEED_VERSION = 'seed_v7_2026_12_26';
   const RAW = window.WATCHLIST_DATA || { items: [] };
 
   const CAT_META = {

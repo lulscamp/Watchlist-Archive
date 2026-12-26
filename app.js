@@ -71,7 +71,7 @@
 
   let state = loadState();
   // One-time merge of defaultWatched items from data.js (preserves all existing user state!)
-  const SEED_VERSION = 'seed_v6_2026_12_26';
+  const SEED_VERSION = 'seed_v7_2026_12_26';
   if (state.seedVersion !== SEED_VERSION) {
     let added = 0;
     for (const base of RAW.items) {

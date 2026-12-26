@@ -1840,14 +1840,25 @@
     state.lastExportAt = Date.now();
     saveState();
     updateExportReminder();
-    const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), state }, null, 2)], { type: 'application/json' });
+    const fullBackup = {
+      app: 'watchlist-archive',
+      backupType: 'full',
+      exportedAt: new Date().toISOString(),
+      catalog: {
+        generatedAt: RAW.generatedAt || null,
+        items: RAW.items || [],
+        broadNotes: RAW.broadNotes || [],
+      },
+      state,
+    };
+    const blob = new Blob([JSON.stringify(fullBackup, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `watchlist-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `watchlist-full-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    showToast('Exported backup JSON');
+    showToast(`Exported full backup (${(RAW.items || []).length} catalog + state)`);
   });
 
   el('btn-import').addEventListener('click', () => el('import-file').click());
@@ -1859,10 +1870,24 @@
       try {
         const parsed = JSON.parse(reader.result);
         state = { ...structuredClone(defaultState), ...(parsed.state || parsed) };
+        // If importing a full backup containing catalog items not in current data.js, preserve them in custom!
+        const backupItems = parsed?.catalog?.items;
+        let restoredExtra = 0;
+        if (Array.isArray(backupItems) && backupItems.length) {
+          const baseIds = new Set((RAW.items || []).map((x) => x.id));
+          const customIds = new Set((state.custom || []).map((x) => x.id));
+          for (const it of backupItems) {
+            if (it?.id && !baseIds.has(it.id) && !customIds.has(it.id) && !state.removed?.[it.id]) {
+              state.custom.push(it);
+              customIds.add(it.id);
+              restoredExtra++;
+            }
+          }
+        }
         invalidateCache();
         saveState();
         render();
-        showToast('Backup imported!');
+        showToast(restoredExtra ? `Full backup imported (+${restoredExtra} extra items)!` : 'Backup imported!');
       } catch {
         showToast('Invalid JSON backup file');
       }

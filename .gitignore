@@ -3,6 +3,7 @@
 *.jpg
 *.jpeg
 watchlist-backup*.json
+watchlist-full-backup*.json
 watchlist-state.json
 .DS_Store
 Thumbs.db
